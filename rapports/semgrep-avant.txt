@@ -1,7 +1,7 @@
                     
                     
 ┌──────────────────┐
-│ 13 Code Findings │
+│ 12 Code Findings │
 └──────────────────┘
                                
     .github/workflows/image.yml
@@ -29,25 +29,8 @@
           Ensure that the last USER in a Dockerfile is a USER other than 'root'.                            
           Details: https://sg.run/Gbvn                                                                      
                                                                                                             
-           ▶▶┆ Autofix ▶ USER non-root CMD ["flask", "--app", "app", "run", "--host=0.0.0.0", "--port=5000", "--debug"]
-           33┆ CMD ["flask", "--app", "app", "run", "--host=0.0.0.0", "--port=5000", "--debug"]
-          
-    app.py
-    ❯❱ python.flask.security.audit.app-run-param-config.avoid_app_run_with_bad_host
-          ❰❰ Blocking ❱❱
-          Running flask app with host 0.0.0.0 could expose the server publicly.
-          Details: https://sg.run/eLby                                         
-                                                                               
-           24┆ app.run(host="0.0.0.0", port=5000, debug=True)
-   
-    ❯❱ python.flask.security.audit.debug-enabled.debug-enabled
-          ❰❰ Blocking ❱❱
-          Detected Flask app with debug=True. Do not deploy to production with this flag enabled as it will   
-          leak sensitive information. Instead, consider using Flask configuration variables or setting 'debug'
-          using system environment variables.                                                                 
-          Details: https://sg.run/dKrd                                                                        
-                                                                                                              
-           24┆ app.run(host="0.0.0.0", port=5000, debug=True)
+           ▶▶┆ Autofix ▶ USER non-root CMD ["flask", "--app", "app", "run", "--host=0.0.0.0", "--port=5000"]
+           34┆ CMD ["flask", "--app", "app", "run", "--host=0.0.0.0", "--port=5000"]
                   
     k8s/redis.yaml
      ❱ yaml.kubernetes.security.run-as-non-root.run-as-non-root
@@ -112,6 +95,19 @@
                                                                                                               
            ▶▶┆ Autofix ▶ securityContext: allowPrivilegeEscalation: false name
            17┆ - name: web
+                    
+    views/admin.html
+    ❯❱ python.django.security.django-no-csrf-token.django-no-csrf-token
+          ❰❰ Blocking ❱❱
+          Manually-created forms in django templates should specify a csrf_token to prevent CSRF attacks.
+          Details: https://sg.run/N0Bp                                                                   
+                                                                                                         
+           14┆ <form method="post" action="{{ url_for('admin.supprimer', identifiant=a.identifiant) }}">
+               {# faille 2 : un formulaire POST #}                                                      
+           15┆   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+               {# faille 6 : jeton anti-CSRF #}                                    
+           16┆   <button type="submit">Supprimer</button>
+           17┆ </form>
                               
     views/admin_connexion.html
     ❯❱ python.django.security.django-no-csrf-token.django-no-csrf-token
@@ -120,9 +116,11 @@
           Details: https://sg.run/N0Bp                                                                   
                                                                                                          
             6┆ <form method="post">
-            7┆   <label>Mot de passe <input type="password" name="mot_de_passe" required></label>
-            8┆   <button type="submit">Se connecter</button>
-            9┆ </form>
+            7┆   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">   {# faille 6 : jeton
+               anti-CSRF #}                                                                              
+            8┆   <label>Mot de passe <input type="password" name="mot_de_passe" required></label>
+            9┆   <button type="submit">Se connecter</button>
+           10┆ </form>
                       
     views/emettre.html
     ❯❱ python.django.security.django-no-csrf-token.django-no-csrf-token
@@ -132,17 +130,18 @@
                                                                                                          
             5┆ <form method="post">                      {# formulaire envoyé en POST à la même adresse :
                /emettre #}                                                                               
-            6┆   <label>Nom de l'apprenant <input name="nom" required></label>   {# champ "nom",
+            6┆   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">   {# faille 6 : jeton
+               anti-CSRF, vérifié par Flask-WTF #}                                                       
+            7┆   <label>Nom de l'apprenant <input name="nom" required></label>   {# champ "nom",
                obligatoire (required) #}                                                        
-            7┆   <label>Formation <input name="formation" value="Cloud, DevOps et DevSecOps"
+            8┆   <label>Formation <input name="formation" value="Cloud, DevOps et DevSecOps"
                required></label>  {# champ pré-rempli, modifiable #}                        
-            8┆   <label>Date de fin <input type="date" name="date_fin" required></label>  {# type="date" :
+            9┆   <label>Date de fin <input type="date" name="date_fin" required></label>  {# type="date" :
                affiche un calendrier #}                                                                   
-            9┆   <label>Mention                          {# liste déroulante des mentions #}
-           10┆     <select name="mention">               {# la valeur choisie sera envoyée sous le nom
+           10┆   <label>Mention                          {# liste déroulante des mentions #}
+           11┆     <select name="mention">               {# la valeur choisie sera envoyée sous le nom
                "mention" #}                                                                           
-           11┆       <option>Passable</option>
-           12┆       <option>Assez bien</option>
-           13┆       <option>Bien</option>
-           14┆       <option>Très bien</option>
-             [hid 4 additional lines, adjust with --max-lines-per-finding] 
+           12┆       <option>Passable</option>
+           13┆       <option>Assez bien</option>
+           14┆       <option>Bien</option>
+             [hid 5 additional lines, adjust with --max-lines-per-finding] 
