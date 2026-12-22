@@ -19,25 +19,17 @@ STRIDE donne six questions, une par lettre. Pour chacune : une menace concrète,
 | Lettre | Menace pour CertiChain | Gravité | Protection |
 | --- | --- | --- | --- |
 | S – Usurpation (Spoofing) | Se faire passer pour l'administrateur en devinant son mot de passe (essais en boucle) | Haute | Mot de passe solide dans `.env`, limite de 5 essais par minute |
-| T – Falsification (Tampering) | Modifier une attestation directement dans Redis, ou glisser un script dans le nom (XSS) | Haute | Redis non exposé sur Internet, échappement automatique de Jinja (pas de `\|safe`) ; au TP 6, empreinte sur la blockchain |
-| R – Répudiation (Repudiation) | Un administrateur supprime une attestation puis nie l'avoir fait | Moyenne | Journal des actions : qui, quoi, quand (TP 5) |
-| I – Fuite d'information (Information disclosure) | Le mode debug affiche le code et des secrets en cas d'erreur ; un secret est poussé sur GitHub | Haute | Debug désactivé (Gunicorn), secrets dans `.env` jamais versionné, `.env.example` seulement |
-| D – Déni de service (Denial of service) | Envoyer des milliers de requêtes pour rendre le site indisponible | Moyenne | Limite de requêtes, 3 Pods web dans Kubernetes |
-| E – Élévation de privilège (Elevation of privilege) | Supprimer une attestation sans être administrateur, en tapant directement l'adresse `/admin/supprimer/...` | Haute | Contrôle de connexion sur chaque route admin, suppression en `POST` avec jeton anti-CSRF |
+| T – Falsification (Tampering) | Créer une fausse attestation en envoyant le formulaire depuis un autre site (CSRF) | Haute | Jeton anti-CSRF dans chaque formulaire |
+| R – Répudiation (Repudiation) | Supprimer une attestation puis nier l'avoir fait | Moyenne | Journal des actions de l'administrateur (qui, quoi, quand) |
+| I – Fuite d'information (Information disclosure) | Lire le mot de passe ou la `SECRET_KEY` dans le code sur GitHub, ou le code via le mode debug | Haute | Secrets dans `.env` (hors de Git), serveur de production sans debug |
+| D – Déni de service (Denial of service) | Envoyer des milliers de requêtes pour bloquer le site | Moyenne | Limite de requêtes, plusieurs Pods derrière un Service (TP 2) |
+| E – Élévation de privilège (Elevation of privilege) | Supprimer une attestation sans être administrateur (adresse /admin/supprimer tapée à la main) | Haute | Connexion obligatoire sur chaque route admin, suppression en POST |
 
-## 3. Deux questions
+## 3. Les deux questions
 
-**Comment un pirate pourrait-il créer une fausse attestation ?**
-Aujourd'hui, la page `/emettre` est ouverte à tout le monde : n'importe qui peut émettre une attestation.
-Il pourrait aussi écrire directement dans Redis si la base était accessible depuis l'extérieur.
-Protections : réserver l'émission à l'administrateur connecté, ne jamais exposer Redis, et au TP 6 enregistrer l'empreinte de chaque vraie attestation sur une blockchain.
-
-**Comment pourrait-il supprimer une vraie attestation ?**
-En appelant l'adresse de suppression sans être connecté, si aucun contrôle n'est fait.
-Ou en piégeant un administrateur connecté avec un lien ou un formulaire caché (attaque CSRF).
-Protections : contrôle de connexion, suppression en `POST` uniquement, jeton anti-CSRF dans chaque formulaire.
+- **Créer une fausse attestation ?** Par un formulaire piégé sur un autre site (CSRF), ou en volant la session de l'administrateur avec un script (XSS).
+- **Supprimer une vraie ?** En appelant directement `/admin/supprimer/<identifiant>`, sans connexion, ou en devinant le mot de passe.
 
 ## 4. Bilan
 
-- 6 menaces identifiées, dont 4 de gravité haute.
-- Les failles hautes seront recherchées dans le code aux parties 4, 5 et 6, puis corrigées à la partie 7.
+Quatre menaces hautes : S, T, I et E. Ce sont elles qu'on vérifie en priorité dans les parties 4 à 8.
